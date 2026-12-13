@@ -1,0 +1,29 @@
+apiVersion: keda.sh/v1alpha1
+kind: TriggerAuthentication
+metadata:
+  name: legal-redis-auth
+spec:
+  secretTargetRef:
+  - parameter: address
+    name: legal-redis
+    key: REDIS_URL
+---
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: legal-worker-scaler
+spec:
+  scaleTargetRef:
+    name: legal-worker
+  pollingInterval: 15
+  cooldownPeriod: 300
+  minReplicaCount: 2
+  maxReplicaCount: 20
+  triggers:
+  - type: redis
+    authenticationRef:
+      name: legal-redis-auth
+    metadata:
+      listName: assessments
+      listLength: '5'
+      enableTLS: 'true'

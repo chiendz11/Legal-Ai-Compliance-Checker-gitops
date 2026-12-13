@@ -1,0 +1,50 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: legal-checker
+  annotations:
+    alb.ingress.kubernetes.io/scheme: internet-facing
+    alb.ingress.kubernetes.io/target-type: ip
+    alb.ingress.kubernetes.io/listen-ports: '[{"HTTP": 80}, {"HTTPS": 443}]'
+    alb.ingress.kubernetes.io/ssl-redirect: '443'
+    alb.ingress.kubernetes.io/ssl-policy: ELBSecurityPolicy-TLS13-1-2-2021-06
+    alb.ingress.kubernetes.io/healthcheck-path: /ready
+    alb.ingress.kubernetes.io/healthcheck-interval-seconds: '15'
+    alb.ingress.kubernetes.io/success-codes: '200'
+    # Replace placeholders from `terraform output` before deploying to AWS EKS:
+    alb.ingress.kubernetes.io/certificate-arn: arn:aws:acm:ap-southeast-1:<AWS_ACCOUNT_ID>:certificate/<ACM_CERT_ID>
+    alb.ingress.kubernetes.io/wafv2-acl-arn: arn:aws:wafv2:ap-southeast-1:<AWS_ACCOUNT_ID>:regional/webacl/legal-checker-production-alb-waf/<WAF_ID>
+spec:
+  ingressClassName: alb
+  rules:
+  - host: legal-checker.example.com
+    http:
+      paths:
+      - path: /api
+        pathType: Prefix
+        backend:
+          service:
+            name: legal-backend
+            port:
+              number: 8000
+      - path: /health
+        pathType: Exact
+        backend:
+          service:
+            name: legal-backend
+            port:
+              number: 8000
+      - path: /ready
+        pathType: Exact
+        backend:
+          service:
+            name: legal-backend
+            port:
+              number: 8000
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: legal-frontend
+            port:
+              number: 80

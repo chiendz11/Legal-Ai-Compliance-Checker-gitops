@@ -1,0 +1,46 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: legal-backend
+spec:
+  replicas: 2
+  template:
+    spec:
+      serviceAccountName: legal-app
+      automountServiceAccountToken: true
+      topologySpreadConstraints:
+      - maxSkew: 1
+        topologyKey: topology.kubernetes.io/zone
+        whenUnsatisfiable: ScheduleAnyway
+        labelSelector:
+          matchLabels:
+            app: legal-backend
+      containers:
+      - name: backend
+        env:
+        - name: AUTH_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: legal-auth-secret
+              key: AUTH_SECRET
+        - name: OPENAI_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: legal-litellm-secret
+              key: OPENAI_API_KEY
+        readinessProbe:
+          httpGet:
+            path: /ready
+            port: http
+          periodSeconds: 10
+        volumeMounts:
+        - name: cache
+          mountPath: /cache
+        - name: tmp
+          mountPath: /tmp
+      volumes:
+      - name: cache
+        persistentVolumeClaim:
+          $patch: delete
+        emptyDir:
+          sizeLimit: 512Mi

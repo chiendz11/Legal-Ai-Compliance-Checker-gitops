@@ -1,0 +1,56 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: legal-checker-prod-platform
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: '-10'
+  finalizers:
+  - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/chiendz11/Legal-Ai-Compliance-Checker-gitops.git
+    targetRevision: main
+    path: environments/production/platform
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: legal-checker
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+    - CreateNamespace=true
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: legal-checker-prod-apps
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: '0'
+  finalizers:
+  - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/chiendz11/Legal-Ai-Compliance-Checker-gitops.git
+    targetRevision: main
+    path: environments/production/apps
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: legal-checker
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+    - CreateNamespace=true
+    - RespectIgnoreDifferences=true
+  ignoreDifferences:
+  - group: apps
+    kind: Deployment
+    name: legal-worker
+    jsonPointers:
+    - /spec/replicas

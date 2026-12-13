@@ -1,0 +1,118 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: legal-litellm-proxy
+  annotations:
+    argocd.argoproj.io/sync-wave: '8'
+spec:
+  replicas: 2
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app: legal-litellm-proxy
+  template:
+    metadata:
+      labels:
+        app: legal-litellm-proxy
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      topologySpreadConstraints:
+      - maxSkew: 1
+        topologyKey: topology.kubernetes.io/zone
+        whenUnsatisfiable: ScheduleAnyway
+        labelSelector:
+          matchLabels:
+            app: legal-litellm-proxy
+      containers:
+      - name: litellm
+        image: ghcr.io/berriai/litellm:main-stable
+        imagePullPolicy: IfNotPresent
+        args:
+        - --config
+        - /etc/litellm/litellm_config.yaml
+        - --port
+        - '4000'
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+        ports:
+        - name: http
+          containerPort: 4000
+        env:
+        - name: HOME
+          value: /tmp
+        - name: LITELLM_MASTER_KEY
+          valueFrom:
+            secretKeyRef:
+              name: legal-litellm-secret
+              key: LITELLM_MASTER_KEY
+        - name: OPENROUTER_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: legal-llm-secret
+              key: OPENROUTER_API_KEY
+              optional: true
+        - name: GEMINI_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: legal-llm-secret
+              key: GEMINI_API_KEY
+              optional: true
+        - name: GROQ_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: legal-llm-secret
+              key: GROQ_API_KEY
+              optional: true
+        - name: OPENAI_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: legal-llm-secret
+              key: OPENAI_API_KEY
+              optional: true
+        startupProbe:
+          httpGet:
+            path: /health/liveliness
+            port: http
+          failureThreshold: 30
+          periodSeconds: 5
+        livenessProbe:
+          httpGet:
+            path: /health/liveliness
+            port: http
+          periodSeconds: 15
+        readinessProbe:
+          httpGet:
+            path: /health/readiness
+            port: http
+          periodSeconds: 10
+        resources:
+          requests:
+            cpu: 100m
+            memory: 256Mi
+          limits:
+            cpu: '1'
+            memory: 1Gi
+        volumeMounts:
+        - name: config
+          mountPath: /etc/litellm
+          readOnly: true
+        - name: tmp
+          mountPath: /tmp
+      volumes:
+      - name: config
+        configMap:
+          name: legal-litellm-config
+      - name: tmp
+        emptyDir:
+          sizeLimit: 128Mi
