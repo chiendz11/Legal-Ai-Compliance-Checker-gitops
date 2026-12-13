@@ -1,0 +1,76 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: legal-checker
+images:
+- name: ghcr.io/chiendz11/legal-ai-compliance-checker-backend
+  newTag: prod-main-replace-with-sha
+- name: ghcr.io/chiendz11/legal-ai-compliance-checker-frontend
+  newTag: prod-main-replace-with-sha
+- name: ghcr.io/berriai/litellm
+  newTag: main-stable
+resources:
+- ../../../workloads/backend
+- ../../../workloads/frontend
+- ../../../workloads/worker
+- ../../../workloads/litellm
+- worker-keda.yaml
+- worker-pdb.yaml
+- ingress-alb.yaml
+- migration-presync.yaml
+configMapGenerator:
+- name: legal-backend-config
+  literals:
+  - APP_ENV=production
+  - AUTH_MODE=on
+  - STORAGE_BACKEND=s3
+  - S3_BUCKET=legal-checker-production-documents
+  - S3_REGION=ap-southeast-1
+  - S3_PREFIX=
+  - SOURCE_CACHE_DIR=/cache/source
+  - UPLOAD_DIR=/cache/uploads
+  - REPORT_EXPORT_DIR=/cache/report_exports
+  - SOURCE_DOWNLOAD_TIMEOUT_SECONDS=30
+  - SOURCE_MAX_BYTES=104857600
+  - DB_POOL_ENABLED=on
+  - DB_POOL_MIN_SIZE=2
+  - DB_POOL_MAX_SIZE=10
+  - DB_POOL_TIMEOUT_SECONDS=10
+  - RATE_LIMIT_ENABLED=on
+  - RATE_LIMIT_LOGIN=20/minute
+  - RATE_LIMIT_UPLOAD=30/minute
+  - RATE_LIMIT_RUNS=30/minute
+  - FORWARDED_ALLOW_IPS=10.10.0.0/16
+  - METRICS_LLM_CACHE_TTL_SECONDS=30
+  - ASSESSMENT_MODULES=modules
+  - ASSESSMENT_QUEUE=celery
+  - ASSESSMENT_LLM=openai
+  - OPENAI_BASE_URL=http://legal-litellm-proxy:4000/v1
+  - OPENAI_MODEL=legal-primary
+  - OPENAI_REASONING_EFFORT=none
+  - OPENAI_ESCALATION_MODEL=legal-escalation
+  - OPENAI_ESCALATION_REASONING_EFFORT=low
+  - DOCUMENTS_EXTRACTOR=rules
+  - DOCUMENT_OCR=auto
+  - ASSESSMENT_LLM_MAX_CALLS=512
+  - ASSESSMENT_LLM_MAX_CONTEXT_CHARS=120000
+  - ASSESSMENT_FULL_DOCUMENT_REVIEW=on
+  - ASSESSMENT_LLM_BATCH_SIZE=4
+  - CELERY_MAX_TASKS_PER_CHILD=30
+  - CELERY_TASK_SOFT_TIME_LIMIT=3300
+  - CELERY_TASK_TIME_LIMIT=3600
+  - RUN_LEASE_SECONDS=600
+  - RUN_REQUEUE_AFTER_SECONDS=120
+  - RUN_RECOVERY_INTERVAL_SECONDS=60
+  - KNOWLEDGE_SNAPSHOT_SHA256=b4b5598922f0c705c1d57eaf735e4109fa75b20af630745d1d364ffa06304505
+  - DEPLOYMENT_RULE_VERSION=DRAFT_SOURCE_RULES_20261110
+  - DEPLOYMENT_LEGAL_KNOWLEDGE_VERSION=V750_CATALOG_R15_20261126
+  - PYTHONDONTWRITEBYTECODE=1
+patches:
+- path: patches/backend-prod.yaml
+- path: patches/worker-prod.yaml
+- path: patches/scheduler-prod.yaml
+- path: patches/frontend-prod.yaml
+- path: patches/hpa-prod.yaml
+generatorOptions:
+  annotations:
+    argocd.argoproj.io/compare-options: IgnoreExtraneous

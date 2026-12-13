@@ -1,0 +1,25 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: legal-scheduler
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  template:
+    spec:
+      serviceAccountName: legal-app
+      automountServiceAccountToken: true
+      containers:
+      - name: scheduler
+        volumeMounts:
+        - name: cache
+          mountPath: /cache
+        - name: tmp
+          mountPath: /tmp
+      volumes:
+      - name: cache
+        persistentVolumeClaim:
+          $patch: delete
+        emptyDir:
+          sizeLimit: 128Mi
