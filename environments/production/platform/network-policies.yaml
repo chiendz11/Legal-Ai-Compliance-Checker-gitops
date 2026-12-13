@@ -98,13 +98,17 @@ spec:
     ports:
     - protocol: TCP
       port: 80
-  # AWS S3 VPC Gateway Endpoint / AWS APIs HTTPS
+  # AWS S3 VPC Gateway Endpoint / AWS APIs / Google OIDC HTTPS & SMTP
   - to:
     - ipBlock:
         cidr: 0.0.0.0/0
     ports:
     - protocol: TCP
       port: 443
+    - protocol: TCP
+      port: 587
+    - protocol: TCP
+      port: 465
   - to:
     - namespaceSelector:
         matchLabels:
@@ -162,6 +166,10 @@ spec:
     ports:
     - protocol: TCP
       port: 443
+    - protocol: TCP
+      port: 587
+    - protocol: TCP
+      port: 465
   - to:
     - namespaceSelector:
         matchLabels:

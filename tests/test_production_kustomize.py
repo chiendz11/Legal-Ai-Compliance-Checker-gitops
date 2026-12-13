@@ -27,8 +27,17 @@ class ProductionKustomizeTest(unittest.TestCase):
             "legal-auth-secret",
             "legal-llm-secret",
             "legal-litellm-secret",
+            "legal-google-secret",
+            "legal-smtp-secret",
         ):
             self.assertIn(("ExternalSecret", sec), by_kind_name)
+        worker_pol = by_kind_name[("NetworkPolicy", "worker")]
+        worker_ports = {
+            p["port"]
+            for rule in worker_pol["spec"]["egress"]
+            for p in rule.get("ports", [])
+        }
+        self.assertTrue({443, 587, 465}.issubset(worker_ports))
         for pol in (
             "default-deny",
             "frontend",
@@ -118,6 +127,40 @@ class ProductionKustomizeTest(unittest.TestCase):
 
         job = by_kind_name[("Job", "legal-db-migrate")]
         self.assertEqual(job["metadata"]["annotations"]["argocd.argoproj.io/hook"], "PreSync")
+
+    def test_local_platform_and_apps_keep_production_parity(self):
+        plat_docs = _render("environments/local/platform")
+        plat_by_key = {(d["kind"], d["metadata"]["name"]): d for d in plat_docs}
+        for sec in ("legal-database", "legal-redis", "legal-llm-secret", "legal-auth-secret", "legal-s3-local-secret"):
+            self.assertIn(("ExternalSecret", sec), plat_by_key)
+        self.assertIn(("NetworkPolicy", "migration"), plat_by_key)
+        for role in ("backend", "worker"):
+            egress = plat_by_key[("NetworkPolicy", role)]["spec"]["egress"]
+            ports = {p["port"] for rule in egress for p in rule.get("ports", [])}
+            self.assertIn(4566, ports)
+        mig_ports = {
+            p["port"]
+            for rule in plat_by_key[("NetworkPolicy", "migration")]["spec"]["egress"]
+            for p in rule.get("ports", [])
+        }
+        self.assertIn(5432, mig_ports)
+
+        apps_docs = _render("environments/local/apps")
+        apps_by_key = {(d["kind"], d["metadata"]["name"]): d for d in apps_docs}
+        cfg = next(
+            d["data"]
+            for d in apps_docs
+            if d["kind"] == "ConfigMap" and d["metadata"]["name"].startswith("legal-backend-config")
+        )
+        self.assertEqual(cfg["STORAGE_BACKEND"], "s3")
+        self.assertEqual(cfg["S3_BUCKET"], "legal-checker-local-documents")
+        self.assertEqual(cfg["DB_POOL_ENABLED"], "on")
+        self.assertEqual(cfg["RATE_LIMIT_ENABLED"], "on")
+        backend = apps_by_key[("Deployment", "legal-backend")]
+        self.assertEqual(
+            backend["spec"]["template"]["spec"]["containers"][0]["readinessProbe"]["httpGet"]["path"],
+            "/ready",
+        )
 
 
 if __name__ == "__main__":
