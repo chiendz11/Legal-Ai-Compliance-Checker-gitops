@@ -59,6 +59,30 @@ spec:
             secretKeyRef:
               name: legal-redis
               key: REDIS_URL
+        - name: SMTP_USERNAME
+          valueFrom:
+            secretKeyRef:
+              name: legal-smtp-secret
+              key: SMTP_USERNAME
+              optional: true
+        - name: SMTP_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: legal-smtp-secret
+              key: SMTP_PASSWORD
+              optional: true
+        - name: AWS_ACCESS_KEY_ID
+          valueFrom:
+            secretKeyRef:
+              name: legal-s3-local-secret
+              key: AWS_ACCESS_KEY_ID
+              optional: true
+        - name: AWS_SECRET_ACCESS_KEY
+          valueFrom:
+            secretKeyRef:
+              name: legal-s3-local-secret
+              key: AWS_SECRET_ACCESS_KEY
+              optional: true
         startupProbe:
           exec:
             command:

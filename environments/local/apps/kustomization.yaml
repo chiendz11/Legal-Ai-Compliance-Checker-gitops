@@ -15,9 +15,25 @@ resources:
 configMapGenerator:
 - name: legal-backend-config
   literals:
+  - APP_ENV=development
+  - AUTH_MODE=off
+  - STORAGE_BACKEND=s3
+  - S3_BUCKET=legal-checker-local-documents
+  - S3_REGION=ap-southeast-1
+  - S3_ENDPOINT_URL=http://localstack.legal-localstack.svc.cluster.local:4566
+  - S3_PREFIX=
   - SOURCE_CACHE_DIR=/cache/source
   - UPLOAD_DIR=/cache/uploads
   - REPORT_EXPORT_DIR=/cache/report_exports
+  - DB_POOL_ENABLED=on
+  - DB_POOL_MIN_SIZE=1
+  - DB_POOL_MAX_SIZE=5
+  - DB_POOL_TIMEOUT_SECONDS=10
+  - RATE_LIMIT_ENABLED=on
+  - RATE_LIMIT_LOGIN=20/minute
+  - RATE_LIMIT_UPLOAD=30/minute
+  - RATE_LIMIT_RUNS=30/minute
+  - METRICS_LLM_CACHE_TTL_SECONDS=30
   - ASSESSMENT_MODULES=modules
   - ASSESSMENT_LLM=openai
   - OPENAI_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai
@@ -26,9 +42,13 @@ configMapGenerator:
   - SOURCE_MAX_BYTES=104857600
   - PYTHONDONTWRITEBYTECODE=1
   - ASSESSMENT_QUEUE=celery
+  - CELERY_MAX_TASKS_PER_CHILD=30
+  - CELERY_TASK_SOFT_TIME_LIMIT=3300
+  - CELERY_TASK_TIME_LIMIT=3600
   - RUN_LEASE_SECONDS=600
   - RUN_REQUEUE_AFTER_SECONDS=120
   - RUN_RECOVERY_INTERVAL_SECONDS=60
+  - APP_PUBLIC_BASE_URL=http://app.legal-checker.localhost:18880
 replicas:
 - name: legal-backend
   count: 2

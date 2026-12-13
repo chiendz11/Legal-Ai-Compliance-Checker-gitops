@@ -49,6 +49,13 @@ spec:
     - protocol: TCP
       port: 6379
   - to:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: legal-localstack
+    ports:
+    - protocol: TCP
+      port: 4566
+  - to:
     - podSelector:
         matchLabels:
           k8s-app: kube-dns
@@ -99,6 +106,13 @@ spec:
     ports:
     - protocol: TCP
       port: 6379
+  - to:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: legal-localstack
+    ports:
+    - protocol: TCP
+      port: 4566
   - to:
     - podSelector:
         matchLabels:
@@ -249,3 +263,36 @@ spec:
     - protocol: TCP
       port: 6379
   egress: []
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: migration
+spec:
+  podSelector:
+    matchLabels:
+      legal-checker.io/operation: migration
+  policyTypes:
+  - Ingress
+  - Egress
+  ingress: []
+  egress:
+  - to:
+    - podSelector:
+        matchLabels:
+          app: legal-postgres
+    ports:
+    - protocol: TCP
+      port: 5432
+  - to:
+    - podSelector:
+        matchLabels:
+          k8s-app: kube-dns
+      namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: kube-system
+    ports:
+    - protocol: UDP
+      port: 53
+    - protocol: TCP
+      port: 53
