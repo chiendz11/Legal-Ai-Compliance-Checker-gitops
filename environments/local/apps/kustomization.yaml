@@ -1,9 +1,9 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 images:
 - name: ghcr.io/chiendz11/legal-ai-compliance-checker-backend
-  newTag: sha-89258784d3878753b8fb84b61bddd12cf8318e34
+  newTag: sha-15fb2d8a209daf286912dd9f4dcdcf96ea005484
 - name: ghcr.io/chiendz11/legal-ai-compliance-checker-frontend
-  newTag: sha-89258784d3878753b8fb84b61bddd12cf8318e34
+  newTag: sha-15fb2d8a209daf286912dd9f4dcdcf96ea005484
 kind: Kustomization
 namespace: legal-checker
 resources:
